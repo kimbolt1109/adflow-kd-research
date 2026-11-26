@@ -41,6 +41,9 @@ src = ["src", "scripts", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["src", "scripts"]
+
 [tool.pyright]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"

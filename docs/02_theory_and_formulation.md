@@ -101,35 +101,36 @@ $$\langle \lambda_{s, N_s}^T, \delta h_{s, N_s} \rangle = \sum_{l=1}^{N_s} \left
 $$A_{\text{tot}}^2 = \left(\sum_{k=1}^K 1 \cdot A_k\right)^2 \le \left(\sum_{k=1}^K 1^2\right) \left(\sum_{k=1}^K A_k^2\right) = K \, J(\{t_k\}),$$
 hence $J(\{t_k\}) \ge A_{\text{tot}}^2 / K$, with equality if and only if $A_1 = A_2 = \dots = A_K = A_{\text{tot}} / K$. Since $\rho(t) > 0$, the cumulative action $A(t) = \int_0^t \rho(u)\,du$ is strictly increasing and continuous, so $t_k^* = A^{-1}(k A_{\text{tot}} / K)$ exists and is unique. Dividing $J(\{t_k^*\}) = A_{\text{tot}}^2 / K$ by $J(\{t_k^{\text{unif}}\})$ yields Eq. (10). $\blacksquare$
 
-#### Exact Discrete Knot Solver (1D Dynamic Programming, Pre-Pass < 20 sec)
-For each stage $s$ and teacher identity block $l \in \{1, \dots, N_s\}$, estimate the discrete layer action on a fixed calibration subset of the **training split** (2,048 training images; NEVER the test set!):
-$$a_{s, l} = \frac{1}{|\mathcal{D}_{\text{cal}}|} \sum_{x \in \mathcal{D}_{\text{cal}}} \left\|\lambda_{s, l}^T(x)\right\|_2 \cdot \left\|F_{s, l}^T\!\left(h_{s, l-1}^T(x)\right)\right\|_2. \tag{11}$$
-Solve for strictly increasing integer knots $0 = l_{s,0}^* < l_{s,1}^* < \dots < l_{s,K_s}^* = N_s$ minimizing $\sum_{k=1}^{K_s} \left(\sum_{j=l_{s,k-1}+1}^{l_{s,k}} a_{s,j}\right)^2$ via exact 1D Dynamic Programming in $O(K_s N_s^2)$ time ($< 0.1$ ms per stage).
+#### Exact Discrete Knot Solver via Unit-Invariant Adjoint Work (1D DP, Pre-Pass < 20 sec)
+A subtle failure mode in deep residual networks is exponential backward growth/decay of $\|\lambda_{s,l}^T\|_2$ across depth $l$, which distorts the loose Cauchy-Schwarz proxy $\|\lambda_{s,l}^T\|_2 \|\Delta h_{s,l}^T\|_2$. By Corollary 1 and first-order Taylor expansion of skipping block $l$, the **exact first-order Adjoint Work** of layer $l$ is:
+$$a_{s, l} = \frac{1}{|\mathcal{D}_{\text{cal}}|} \sum_{x \in \mathcal{D}_{\text{cal}}} \left| \left\langle \lambda_{s, l}^T(x),\, F_{s, l}^T\!\left(h_{s, l-1}^T(x)\right) \right\rangle \right|. \tag{11}$$
+Because $\lambda_{s,l}^T = \nabla_{h_{s,l}^T} \Psi_{\text{margin}}$ carries units of $[\text{logit-margin}]/[\text{state}]$ while $F_{s,l}^T$ carries units of $[\text{state}]$, $a_{s,l}$ is **strictly in logit-margin units at every depth $l$ and stage $s$**, eliminating exponential backward norm drift. We then solve for strictly increasing integer knots $0 = l_{s,0}^* < l_{s,1}^* < \dots < l_{s,K_s}^* = N_s$ minimizing $\sum_{k=1}^{K_s} \left(\sum_{j=l_{s,k-1}+1}^{l_{s,k}} a_{s,j}\right)^2$ via exact 1D Dynamic Programming in $O(K_s N_s^2)$ time ($< 0.1$ ms per stage).
 
 ---
 
 ## 5. Exact ADFlow-KD Training Objective
 
-Given the optimal knots $\{l_{s,k}^*\}$ for each stage $s \in \{1, \dots, S\}$ and student block $k \in \{1, \dots, K_s\}$ covering teacher interval $I_{s,k} = \{l_{s,k-1}^* + 1, \dots, l_{s,k}^*\}$:
+Given the optimal adjoint-work knots $\{l_{s,k}^*\}$ for each stage $s \in \{1, \dots, S\}$ and student knot index $k \in \{0, \dots, K_s\}$, define the state trajectory discrepancy $d_{s,k} := h_{s,k}^S - \text{sg}(h_{s, l_{s,k}^*}^T)$.
 
-- **Teacher block integral & student increment:**
-  $$\Delta H_{s,k}^T = h_{s, l_{s,k}^*}^T - h_{s, l_{s,k-1}^*}^T = \sum_{l \in I_{s,k}} F_{s,l}^T(h_{s,l-1}^T), \qquad \Delta h_{s,k}^S = h_{s,k}^S - h_{s,k-1}^S = F_{s,k}^S(h_{s,k-1}^S).$$
-- **Detached unit adjoint & mean-1 depth weights (per sample $b$):**
-  $$\hat{\lambda}_{s,k}^T = \text{sg}\!\left(\frac{\lambda_{s, l_{s,k}^*}^T}{\|\lambda_{s, l_{s,k}^*}^T\|_2 + \epsilon}\right), \qquad \bar{w}_{s,k} = \text{sg}\!\left(\frac{\|\lambda_{s, l_{s,k}^*}^T\|_2^2}{\frac{1}{K_s + 1}\sum_{j=0}^{K_s} \|\lambda_{s, l_{s,j}^*}^T\|_2^2 + \epsilon}\right), \quad \epsilon = 10^{-8},$$
-  where $\text{sg}(\cdot)$ denotes `.detach()` (guaranteeing ZERO double backpropagation!).
-- **Scale-Normalized Trajectory & SPD Adjoint-Integral Loss:**
-  Let $e_{s,k} := \Delta h_{s,k}^S - \text{sg}(\Delta H_{s,k}^T)$ and $d_{s,k} := h_{s,k}^S - \text{sg}(h_{s, l_{s,k}^*}^T)$ (for $k=0, \dots, K_s$). Define the strictly SPD adjoint metric $M_{s,k} = I + \gamma_{\text{dir}} C_s \hat{\lambda}_{s,k}^T (\hat{\lambda}_{s,k}^T)^\top$:
-  $$\mathcal{L}_{\text{state}} = \frac{1}{S} \sum_{s=1}^S \frac{1}{K_s + 1} \sum_{k=0}^{K_s} \mathbb{E}_x \!\left[ \bar{w}_{s,k} \frac{\|d_{s,k}\|_2^2}{\|h_{s, l_{s,k}^*}^T\|_2^2 + \epsilon} \right], \tag{12}$$
-  $$\mathcal{L}_{\text{flow}} = \frac{1}{S} \sum_{s=1}^S \frac{1}{K_s} \sum_{k=1}^{K_s} \mathbb{E}_x \!\left[ \bar{w}_{s,k} \frac{\|e_{s,k}\|_2^2 + \gamma_{\text{dir}} C_s \left\langle \hat{\lambda}_{s,k}^T,\, e_{s,k} \right\rangle^2}{\|\Delta H_{s,k}^T\|_2^2 + \epsilon} \right]. \tag{13}$$
+**Why State Discrepancy Beats Raw Increment Matching:** When compressing $L_s \to M_s$ layers, an upstream student block inevitably introduces a small residual error $e_{k-1} = h_{s,k-1}^S - h_{s, l_{s,k-1}^*}^T \neq 0$. Matching raw block increments $\Delta h_{s,k}^S \approx \Delta H_{s,k}^T$ penalizes block $k$ for canceling $e_{k-1}$, whereas projecting the **state discrepancy** $d_{s,k}$ onto the exact teacher adjoint $\lambda_{s, l_{s,k}^*}^T$ directly minimizes the **exact first-order downstream margin error** of the teacher sub-network $\Phi_{l_{s,k}^* \to L}^T$:
+$$\Psi_{\text{margin}}\!\left(\Phi_{l_{s,k}^* \to L}^T(h_{s,k}^S)\right) - \Psi_{\text{margin}}(z_T) = \left\langle \lambda_{s, l_{s,k}^*}^T,\, d_{s,k} \right\rangle + O\!\left(\|d_{s,k}\|_2^2\right),$$
+rewarding downstream student blocks for actively canceling upstream decision-boundary errors while letting irreducible compression errors sit safely in the orthogonal nullspace of $\lambda_{s, l_{s,k}^*}^T$.
+
+- **Temperature-Aligned Margin-Preserving Adjoint Projection Loss (Zero Double Backprop):**
+  Because $\mathcal{L}_{\text{KD}}$ operates on temperature-scaled logits $z / \tau$, we express the first-order downstream margin discrepancy in the exact same dimensionless temperature-scaled units $\tilde{m}_{s,k} := \frac{1}{\tau}\langle \text{sg}(\lambda_{s, l_{s,k}^*}^T),\, d_{s,k} \rangle$ with Huber tail threshold $\delta = 5.0$ for outlier stability:
+  $$\mathcal{L}_{\text{adj-proj}} = \frac{1}{S} \sum_{s=1}^S \frac{1}{K_s + 1} \sum_{k=0}^{K_s} \mathbb{E}_x \!\left[ \text{Huber}_\delta\!\left(\frac{1}{\tau}\left\langle \text{sg}\!\left(\lambda_{s, l_{s,k}^*}^T\right),\, d_{s,k} \right\rangle\right) \right]. \tag{12}$$
+- **Stage-Normalized Isotropic Remainder Control (Controls Grönwall Remainder $\mathcal{R}_2$ in Eq. (8)):**
+  With per-sample stage-mean state energy $\bar{S}_s := \frac{1}{K_s + 1}\sum_{j=0}^{K_s}\|h_{s, l_{s,j}^*}^T\|_2^2 + \epsilon$ and mean-1 interval adjoint-work weights $\bar{w}_{s,k}$ (normalized across $k$ per stage from $a_{s,l}$, or uniform $1$):
+  $$\mathcal{L}_{\text{state}} = \frac{1}{S} \sum_{s=1}^S \frac{1}{K_s + 1} \sum_{k=0}^{K_s} \mathbb{E}_x \!\left[ \bar{w}_{s,k} \frac{\|d_{s,k}\|_2^2}{\bar{S}_s} \right]. \tag{13}$$
 - **Total ADFlow-KD Objective:**
-  $$\mathcal{L}_{\text{ADFlow}} = (1 - \alpha)\,\mathcal{L}_{\text{CE}}(z_S, y) + \alpha\,\tau^2\,\text{KL}\!\left(\sigma(z_T/\tau) \,\|\, \sigma(z_S/\tau)\right) + \lambda_{\text{flow}} \left( \mathcal{L}_{\text{state}} + \beta \, \mathcal{L}_{\text{flow}} \right). \tag{14}$$
-  Default hyperparameters (verified on validation split): $\alpha = 0.9$, $\tau = 4.0$, $\lambda_{\text{flow}} = 1.0$, $\beta = 1.0$, $\gamma_{\text{dir}} = 1.0$.
+  $$\mathcal{L}_{\text{ADFlow}} = (1 - \alpha)\,\mathcal{L}_{\text{CE}}(z_S, y) + \alpha\,\tau^2\,\text{KL}\!\left(\sigma(z_T/\tau) \,\|\, \sigma(z_S/\tau)\right) + \lambda_{\text{flow}} \left( \beta_{\text{iso}}\,\mathcal{L}_{\text{state}} + \gamma_{\text{dir}}\,\mathcal{L}_{\text{adj-proj}} \right). \tag{14}$$
+  Default hyperparameters: $\alpha = 0.9$, $\tau = 4.0$, $\lambda_{\text{flow}} = 1.0$, $\beta_{\text{iso}} = 1.0$, $\gamma_{\text{dir}} = 0.1$ (note $\mathcal{L}_{\text{adj-proj}}$ is in exact squared logit-margin units, matching $\tau^2\text{KL}$ without arbitrary $C_s$ scaling; clipped safely via smooth Huber / soft-clamp if extreme outliers occur).
 
-### Proposition 1 (Conditioning & Exact Limiting-Case Equivalence)
-1. **SPD Conditioning:** For any $\gamma_{\text{dir}} \ge 0$, $M_{s,k} = I + \gamma_{\text{dir}} C_s \hat{\lambda}_{s,k}^T (\hat{\lambda}_{s,k}^T)^\top$ is symmetric positive definite with eigenvalues $\{1, \dots, 1, 1 + \gamma_{\text{dir}} C_s\}$ and bounded condition number $\kappa(M_{s,k}) = 1 + \gamma_{\text{dir}} C_s$ (amplifying decision-critical velocity error by $(1 + \gamma_{\text{dir}} C_s)\times$ without collapsing orthogonal representations).
+### Proposition 1 (SPD Effective Metric & Exact Limiting-Case Equivalence)
+1. **Strictly SPD Effective Metric:** For each knot $(s, k)$, the combined trajectory loss Eq. (12)–(13) induces the strictly Symmetric Positive Definite quadratic form $d_{s,k}^\top M_{s,k} d_{s,k}$ with $M_{s,k} = \frac{\beta_{\text{iso}} \bar{w}_{s,k}}{\bar{S}_s} I + \gamma_{\text{dir}} \lambda_{s, l_{s,k}^*}^T (\lambda_{s, l_{s,k}^*}^T)^\top \succ 0$, concentrating gradient signal along the exact decision-critical adjoint axis $\lambda_{s, l_{s,k}^*}^T$ while preserving isotropic Grönwall stability across all $D_s - 1$ orthogonal dimensions.
 2. **Exact Limiting Cases:**
    - Setting $\lambda_{\text{flow}} = 0$ recovers **exact Forward-KL KD** (Hinton et al., 2015).
-   - Setting $\gamma_{\text{dir}} = 0$, $\beta = 0$, $\bar{w}_{s,k} \equiv 1$, and uniform knots $l_{s,k} = \text{round}(k N_s / K_s)$ recovers **normalized Uniform Intermediate-Layer MSE KD** (FitNets / PKD-Skip).
+   - Setting $\gamma_{\text{dir}} = 0$, $\bar{w}_{s,k} \equiv 1$, and uniform knots $l_{s,k} = \text{round}(k N_s / K_s)$ recovers **stage-normalized Uniform Intermediate-Layer MSE KD** (FitNets / PKD-Skip).
 
 ---
 

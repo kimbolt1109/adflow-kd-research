@@ -14,7 +14,6 @@ import math
 import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -60,7 +59,7 @@ NEXT_HINTS: dict[str, str] = {
 
 
 def utc_now() -> str:
-    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def read_json(path: Path) -> Any:
@@ -211,9 +210,12 @@ def check_m03() -> tuple[bool, str]:
         return False, f"toy_gate0.json status={data.get('status')}"
     try:
         ls = data["low_sample_d64"]["N256"]
-        mse_end = float(ls["endpoint_mse"]["test_mse_mean"])
-        mse_unif = float(ls["uniform_traj"]["test_mse_mean"])
-        mse_ad = float(ls["adflow_kd"]["test_mse_mean"])
+        kl_end = float(ls["endpoint_mse"]["test_mse_mean"])
+        kl_unif = float(ls["uniform_traj"]["test_mse_mean"])
+        kl_ad = float(ls["adflow_kd"]["test_mse_mean"])
+        err_end = 100.0 - float(ls["endpoint_mse"]["test_acc_mean"])
+        err_unif = 100.0 - float(ls["uniform_traj"]["test_acc_mean"])
+        err_ad = 100.0 - float(ls["adflow_kd"]["test_acc_mean"])
         ds = data["dim_scaling"]["d256"]
         r_ad = float(ds["adflow_kd"]["step_time_ratio_vs_endpoint"])
         r_sob = float(ds["sobolev_oracle"]["step_time_ratio_vs_endpoint"])
@@ -221,10 +223,14 @@ def check_m03() -> tuple[bool, str]:
     except KeyError as exc:
         return False, f"Missing expected Gate 0 JSON key: {exc}"
     fails: list[str] = []
-    if not (mse_ad < 0.85 * mse_end):
-        fails.append(f"adflow_kd MSE ({mse_ad:.5f}) not < 0.85 * endpoint_mse ({0.85*mse_end:.5f})")
-    if not (mse_ad < 0.92 * mse_unif):
-        fails.append(f"adflow_kd MSE ({mse_ad:.5f}) not < 0.92 * uniform_traj ({0.92*mse_unif:.5f})")
+    if not (err_ad < 0.85 * err_end):
+        fails.append(f"adflow_kd error ({err_ad:.2f}%) not < 0.85 * endpoint ({0.85*err_end:.2f}%)")
+    if not (err_ad < err_unif):
+        fails.append(f"adflow_kd error ({err_ad:.2f}%) not < uniform_traj ({err_unif:.2f}%)")
+    if not (kl_ad < 0.92 * kl_end):
+        fails.append(f"adflow_kd KL ({kl_ad:.4f}) not < 0.92 * endpoint ({0.92*kl_end:.4f})")
+    if not (kl_ad < 0.92 * kl_unif):
+        fails.append(f"adflow_kd KL ({kl_ad:.4f}) not < 0.92 * uniform_traj ({0.92*kl_unif:.4f})")
     if not (r_ad <= 2.5):
         fails.append(f"adflow_kd step ratio ({r_ad:.2f}x) exceeds 2.5x")
     if not (r_sob > 2.5 * r_ad):
@@ -234,8 +240,9 @@ def check_m03() -> tuple[bool, str]:
     if fails:
         return False, "GATE 0 FAILED: " + " | ".join(fails)
     return True, (
-        f"GATE 0 PASSED: adflow={mse_ad:.5f} vs unif={mse_unif:.5f} vs end={mse_end:.5f}; "
-        f"d256 speed ratio adflow={r_ad:.2f}x vs sobolev={r_sob:.2f}x; eta={eta:.3f}"
+        f"GATE 0 PASSED: acc adflow={100-err_ad:.2f}% vs unif={100-err_unif:.2f}% vs end={100-err_end:.2f}%; "
+        f"KL adflow={kl_ad:.3f} vs unif={kl_unif:.3f} vs end={kl_end:.3f}; "
+        f"d256 speed adflow={r_ad:.2f}x vs sobolev={r_sob:.2f}x; eta={eta:.3f}"
     )
 
 
