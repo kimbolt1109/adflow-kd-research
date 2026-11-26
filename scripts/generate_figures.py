@@ -192,7 +192,9 @@ def make_fig2_toy_verification() -> None:
 def make_fig3_pareto_frontier() -> None:
     """Figure 3: Pareto Frontiers — Acc vs Wall-Clock Time & Acc vs Inference Latency."""
     g1 = load_json(RESULTS_DIR / "gate1_summary.json")
-    prof = load_json(RESULTS_DIR / "profile_overhead.json")["inference_models"]
+    prof_root = load_json(RESULTS_DIR / "profile_overhead.json")
+    prof = prof_root["inference_models"]
+    gpu_short = str(prof_root.get("hardware", {}).get("gpu_name", "GPU")).replace("NVIDIA GeForce ", "")
     rn_t = load_json(RESULTS_DIR / "teachers/preact_resnet110.json")
 
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.4))
@@ -210,7 +212,7 @@ def make_fig3_pareto_frontier() -> None:
             s_wp = g1["pair1_wall_parity_clean"][m]["std"]
             ax.errorbar(t_wp, a_wp, yerr=s_wp, fmt="s", color=PALETTE[m], markersize=5.5, alpha=0.65, capsize=2)
             ax.plot([t_eq, t_wp], [a_eq, a_wp], color=PALETTE[m], ls=":", lw=1.0, alpha=0.6)
-    ax.set_xlabel("Cumulative GPU Training Time (minutes, GTX 1650)")
+    ax.set_xlabel(f"Cumulative GPU Training Time (minutes, {gpu_short})")
     ax.set_ylabel("CIFAR-100 Clean Test Acc (%)")
     ax.set_title("(a) Accuracy vs. Training Wall-Clock (○ Eq-Steps, □ Wall-Parity)")
     ax.legend(loc="lower right", frameon=True, framealpha=0.88)
@@ -242,7 +244,7 @@ def make_fig3_pareto_frontier() -> None:
         zorder=5,
         label="Teacher (RN110)",
     )
-    ax.set_xlabel("GPU Inference Latency (ms / 128-img batch, GTX 1650)")
+    ax.set_xlabel(f"GPU Inference Latency (ms / 128-img batch, {gpu_short})")
     ax.set_ylabel("CIFAR-100 Clean Test Acc (%)")
     ax.set_title("(b) Accuracy–Latency Pareto Frontier (RN20 / RN32 / RN44)")
     ax.legend(loc="lower right", frameon=True, framealpha=0.88)

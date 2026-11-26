@@ -162,6 +162,16 @@ def generate_macros() -> None:
         ("OODSourceDesc", ood_source_text),
     ]
 
+    hw = prof.get("hardware", {})
+    gpu_name = str(hw.get("gpu_name", "NVIDIA GPU")).replace("_", "\\_")
+    vram_gb = round(float(hw.get("vram_total_mb", 12288.0)) / 1024.0)
+    macros.extend(
+        [
+            ("MeasuredGPUName", gpu_name),
+            ("MeasuredGPUVRAMGB", str(vram_gb)),
+        ]
+    )
+
     lines = []
     for k, v in macros:
         if k.startswith("%"):
@@ -233,11 +243,13 @@ def generate_table_main() -> None:
 
 
 def generate_table_compression_and_wrn() -> None:
-    prof = load_json(RESULTS_DIR / "profile_overhead.json")["inference_models"]
+    prof_root = load_json(RESULTS_DIR / "profile_overhead.json")
+    prof = prof_root["inference_models"]
+    gpu_label = str(prof_root.get("hardware", {}).get("gpu_name", "GPU")).replace("_", "\\_")
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Depth compression sweep (\texttt{PreAct-RN110} $\to$ \texttt{RN44 / RN32 / RN20}) and secondary wider backbone pair (\texttt{PreAct-WRN-52-2} $\to$ \texttt{WRN-22-2}), alongside measured GTX 1650 GPU inference latency (batch size 128) and real deployment speedup. Mean $\pm$ std over 3 seeds.}",
+        f"\\caption{{Depth compression sweep (\\texttt{{PreAct-RN110}} $\\to$ \\texttt{{RN44 / RN32 / RN20}}) and secondary wider backbone pair (\\texttt{{PreAct-WRN-52-2}} $\\to$ \\texttt{{WRN-22-2}}), alongside measured {gpu_label} inference latency (batch size 128) and real deployment speedup. Mean $\\pm$ std over 3 seeds.}}",
         r"\label{tab:compression_wrn}",
         r"\small",
         r"\resizebox{\textwidth}{!}{%",
@@ -322,12 +334,15 @@ def generate_table_ablations() -> None:
 
 def generate_table_complexity_profile() -> None:
     prof = load_json(RESULTS_DIR / "profile_overhead.json")
+    hw = prof.get("hardware", {})
+    gpu_label = str(hw.get("gpu_name", "NVIDIA GPU")).replace("_", "\\_")
+    vram_gb = round(float(hw.get("vram_total_mb", 12288.0)) / 1024.0)
     p1 = prof["pair1_methods"]
     par = prof["parity_epochs"]
     lines = [
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{Empirical systems micro-benchmark on 1$\times$ NVIDIA GTX 1650 (4 GB VRAM, FP32, batch size 128) for \texttt{PreAct-RN110} $\to$ \texttt{RN32}. All methods pass the 50-step VRAM leak check ($<5$ MB drift).}",
+        f"\\caption{{Empirical systems micro-benchmark on 1$\\times$ {gpu_label} ({vram_gb} GB VRAM, FP32, batch size 128) for \\texttt{{PreAct-RN110}} $\\to$ \\texttt{{RN32}}. All methods pass the 50-step VRAM leak check ($<5$ MB drift).}}",
         r"\label{tab:profile}",
         r"\small",
         r"\begin{tabular}{lccccc}",

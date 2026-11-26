@@ -6,7 +6,7 @@
     "M00": {
       "title": "Blueprint docs, verified bibliography, and runbook scaffold",
       "status": "passed",
-      "last_checked_utc": "2026-11-26T09:58:37Z",
+      "last_checked_utc": "2026-11-26T16:13:36Z",
       "details": "All 15 blueprint files and 20 verified BibTeX entries present."
     },
     "M01": {
@@ -18,26 +18,26 @@
     "M02": {
       "title": "Core math primitives (DP knots & margin adjoints) + unit tests",
       "status": "passed",
-      "last_checked_utc": "2026-11-26T13:30:29Z",
-      "details": "Unit tests passed: 4 passed in 2.82s"
+      "last_checked_utc": "2026-11-26T16:13:40Z",
+      "details": "Unit tests passed: 4 passed in 2.71s"
     },
     "M03": {
       "title": "GATE 0: Synthetic toy benchmark verification (src/toy_experiment.py)",
       "status": "passed",
-      "last_checked_utc": "2026-11-26T15:40:00Z",
+      "last_checked_utc": "2026-11-26T16:13:40Z",
       "details": "GATE 0 PASSED: acc adflow=63.54% vs unif=62.35% vs end=53.37%; KL adflow=6.159 vs unif=6.838 vs end=6.957; d256 speed adflow=1.84x vs sobolev=818.73x; eta=0.677"
     },
     "M04": {
       "title": "Pre-Activation ResNet/WRN architectures + telescope unit tests",
       "status": "passed",
-      "last_checked_utc": "2026-11-26T13:37:37Z",
-      "details": "Model unit tests passed: 3 passed in 3.85s"
+      "last_checked_utc": "2026-11-26T16:13:45Z",
+      "details": "Model unit tests passed: 3 passed in 3.37s"
     },
     "M05": {
       "title": "All KD losses & frozen TeacherAdjointExtractor + unit tests",
       "status": "passed",
-      "last_checked_utc": "2026-11-26T14:37:11Z",
-      "details": "Loss & extractor unit tests passed: 4 passed in 2.98s"
+      "last_checked_utc": "2026-11-26T16:13:49Z",
+      "details": "Loss & extractor unit tests passed: 4 passed in 2.92s"
     },
     "M06": {
       "title": "Data pipeline (CIFAR-100 + 100-C), config, train/eval + smoke test",

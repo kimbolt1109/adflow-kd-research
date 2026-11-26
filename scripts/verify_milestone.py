@@ -19,7 +19,9 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRESS_PATH = ROOT / "PROGRESS.json"
-VENV_PYTHON = ROOT / ".venv" / "Scripts" / "python.exe"
+_WIN_PY = ROOT / ".venv" / "Scripts" / "python.exe"
+_POSIX_PY = ROOT / ".venv" / "bin" / "python"
+VENV_PYTHON = _WIN_PY if _WIN_PY.exists() or os.name == "nt" else _POSIX_PY
 
 SEEDS = [42, 123, 456]
 MAIN_METHODS = ["student_ce", "kd_fwd", "fitnets_unif", "kd_noise", "dkd", "adflow_kd"]
