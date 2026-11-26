@@ -1,0 +1,151 @@
+{
+  "project": "ADFlow-KD (Track B: Depth-Flow Adjoint Layer Compression)",
+  "hardware_target": "Windows 1x NVIDIA GTX 1650 4GB VRAM (Turing CC 7.5, FP32)",
+  "created_utc": "2026-11-26T09:50:00Z",
+  "milestones": {
+    "M00": {
+      "title": "Blueprint docs, verified bibliography, and runbook scaffold",
+      "status": "passed",
+      "last_checked_utc": "2026-11-26T09:58:37Z",
+      "details": "All 15 blueprint files and 20 verified BibTeX entries present."
+    },
+    "M01": {
+      "title": "Isolated Python 3.12 .venv with CUDA PyTorch on GTX 1650",
+      "status": "failed",
+      "last_checked_utc": "2026-11-26T09:58:37Z",
+      "details": "Missing .venv\\Scripts\\python.exe. Run `uv venv .venv --python 3.12` and install CUDA PyTorch."
+    },
+    "M02": {
+      "title": "Core math primitives (DP knots & margin adjoints) + unit tests",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M03": {
+      "title": "GATE 0: Synthetic toy benchmark verification (src/toy_experiment.py)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M04": {
+      "title": "Pre-Activation ResNet/WRN architectures + telescope unit tests",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M05": {
+      "title": "All KD losses & frozen TeacherAdjointExtractor + unit tests",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M06": {
+      "title": "Data pipeline (CIFAR-100 + 100-C), config, train/eval + smoke test",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M07": {
+      "title": "Systems micro-benchmark, VRAM leak test & parity epoch table",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M08": {
+      "title": "Teacher pretraining (PreAct-RN110 & PreAct-WRN52-2) + knot calibration",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M09": {
+      "title": "Main benchmark (Pair 1 Equal Steps: 6 methods x 3 seeds = 18 runs)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M10": {
+      "title": "Main benchmark (Pair 1 Equal Wall-Clock: 5 baselines x 3 seeds = 15 runs)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M11": {
+      "title": "Data efficiency curves (5/10/25/50% x 4 methods x 3 seeds = 48 runs)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M12": {
+      "title": "Depth compression sweep (RN20 & RN44 x 4 methods x 3 seeds = 24 runs)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M13": {
+      "title": "Secondary width pair (WRN52-2->WRN22-2 x 5 methods x 3 seeds = 15 runs)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M14": {
+      "title": "Comprehensive ablations (components, lambda, gamma, adjoint target)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M15": {
+      "title": "OOD CIFAR-100-C evaluation & GATE 1 statistical aggregation",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M16": {
+      "title": "Programmatic LaTeX tables & macros (paper/generated/*.tex)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M17": {
+      "title": "Publication-quality vector figures (figures/fig1..fig4.pdf/.png)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M18": {
+      "title": "Complete main LaTeX manuscript (paper/main.tex)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M19": {
+      "title": "Complete LaTeX appendix with proofs & specs (paper/appendix.tex)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M20": {
+      "title": "Programmatic paper number/citation audit & LaTeX compilation",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M21": {
+      "title": "Adversarial Reviewer-2 self-review audit (paper/review_report.md)",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M22": {
+      "title": "Execute Reviewer-2 rebuttal fixes & re-verify tables/figs/paper",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    },
+    "M23": {
+      "title": "Final end-to-end test, lint, and full 24-milestone freeze",
+      "status": "pending",
+      "last_checked_utc": null,
+      "details": ""
+    }
+  }
+}

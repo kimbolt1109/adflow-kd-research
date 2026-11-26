@@ -1,0 +1,32 @@
+# Python / Environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Datasets & Heavy Checkpoints (keep results/*.json and figures/*.pdf tracked!)
+data/
+checkpoints/*.pt
+checkpoints/*.pth
+*.tar.gz
+*.tar
+
+# LaTeX build intermediates
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc
+
+# Secrets / Local env
+.env
+.DS_Store
+Thumbs.db
