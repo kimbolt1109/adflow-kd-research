@@ -10,10 +10,12 @@ build/
 
 # Datasets & Heavy Checkpoints (keep results/*.json and figures/*.pdf tracked!)
 data/
-checkpoints/*.pt
-checkpoints/*.pth
+checkpoints/
+*.pt
+*.pth
 *.tar.gz
 *.tar
+adflow_kd_rtx3060_results_bundle.zip
 
 # LaTeX build intermediates
 paper/*.aux
